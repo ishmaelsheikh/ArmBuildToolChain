@@ -1,0 +1,19 @@
+# Normalise text files in the repository
+* text=auto
+
+# cmd.exe needs CRLF in batch files (labels/goto misbehave with LF only)
+*.bat   text eol=crlf
+*.cmd   text eol=crlf
+
+# Sources and build files
+*.c     text
+*.h     text
+*.ld    text
+*.mk    text
+Makefile text
+*.md    text
+
+# Binary build artefacts (normally ignored)
+*.elf   binary
+*.bin   binary
+*.hex   text
