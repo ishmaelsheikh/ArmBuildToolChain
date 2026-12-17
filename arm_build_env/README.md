@@ -50,17 +50,82 @@ build.bat ──► sets PATH, validates args, finds make
                                                                   └─objdump──► .lst
 ```
 
-## Prerequisites
+## Prerequisites: tools to install
 
-Tested with arm-none-eabi-gcc 14.2.1 and GNU Make 4.4.1:
+Building needs **two tools**: the Arm GNU Toolchain and GNU Make. Git is only needed
+to clone the repository. Everything was tested on Windows 11 with the versions below.
+
+| # | Tool | Version tested | Needed for | winget package ID |
+|---|------|----------------|------------|-------------------|
+| 1 | **Arm GNU Toolchain** (arm-none-eabi) | 14.2.Rel1 (gcc 14.2.1) | compiler, linker, objcopy, objdump, size | `Arm.GnuArmEmbeddedToolchain` |
+| 2 | **GNU Make** for Windows (ezwinports) | 4.4.1 | runs the Makefile | `ezwinports.make` |
+| 3 | Git for Windows *(optional)* | 2.41 | cloning / version control | `Git.Git` |
+
+`build.bat` adds the toolchain and make folders to `PATH` itself, so you don't have to
+edit the system `PATH`.
+
+### 1. Install
+
+Run in PowerShell or cmd (no administrator prompt is needed for make; the toolchain
+installer may ask for elevation):
 
 ```powershell
 winget install --id Arm.GnuArmEmbeddedToolchain --version 14.2.Rel1 -e
 winget install --id ezwinports.make -e
 ```
 
-`build.bat` already points `GCC_ARM_BIN` and `MAKE_BIN` at the folders these two
-commands install to. For other versions or locations, edit those two lines.
+Without winget, download them manually instead:
+- Arm GNU Toolchain: https://developer.arm.com/downloads/-/arm-gnu-toolchain-downloads.
+  Pick the **Windows (mingw-w64-i686) hosted, AArch32 bare-metal target
+  (arm-none-eabi)** `.exe` installer.
+- GNU Make: https://sourceforge.net/projects/ezwinports/files/. Get
+  `make-4.4.1-without-guile-w32-bin.zip` and unzip it to a folder **without spaces**,
+  e.g. `C:\Tools\make`.
+
+### 2. Where they are installed
+
+| Tool | Default install folder (what `build.bat` expects) |
+|------|---------------------------------------------------|
+| Arm GNU Toolchain | `C:\Program Files (x86)\Arm GNU Toolchain arm-none-eabi\14.2 rel1\bin` (contains `arm-none-eabi-gcc.exe`) |
+| GNU Make (winget) | `%LOCALAPPDATA%\Microsoft\WinGet\Links\make.exe`, a link to the real file in `%LOCALAPPDATA%\Microsoft\WinGet\Packages\ezwinports.make_Microsoft.Winget.Source_8wekyb3d8bbwe\bin\make.exe` |
+
+`%LOCALAPPDATA%` is usually `C:\Users\<your user>\AppData\Local`.
+
+### 3. Point build.bat at them (only if your paths differ)
+
+The two paths are set at the top of [`build.bat`](build.bat):
+
+```bat
+set "GCC_ARM_BIN=C:\Program Files (x86)\Arm GNU Toolchain arm-none-eabi\14.2 rel1\bin"
+set "MAKE_BIN=%LOCALAPPDATA%\Microsoft\WinGet\Links"
+```
+
+Change them if you installed a different toolchain version (the folder name contains
+the version, e.g. `13.3 rel1`) or unzipped make somewhere else, e.g.
+`set "MAKE_BIN=C:\Tools\make\bin"`. If a tool is already on your `PATH`, you can leave
+its line as it is: `build.bat` falls back to `PATH`, and `mingw32-make.exe` is also
+accepted instead of `make.exe`.
+
+### 4. Check the installation
+
+Open a **new** terminal so it picks up the updated `PATH`, then run:
+
+```powershell
+& "C:\Program Files (x86)\Arm GNU Toolchain arm-none-eabi\14.2 rel1\bin\arm-none-eabi-gcc.exe" --version
+& "$env:LOCALAPPDATA\Microsoft\WinGet\Links\make.exe" --version
+```
+
+You should see `arm-none-eabi-gcc ... 14.2.1` and `GNU Make 4.4.1`. Then, from
+`arm_build_env`, run `build.bat`. Its header shows the GCC and make versions it found.
+If a tool is missing, it stops with `[ERROR] arm-none-eabi-gcc not found` or
+`[ERROR] GNU make not found` and exit code 3.
+
+### 5. Optional: flashing / debugging tools
+
+Not needed to build. To load the ELF onto a board you need a debug probe and its
+software. For example:
+- S32K344: PEmicro Multilink, SEGGER J-Link, Lauterbach, or NXP S32 Design Studio
+- STM32F407: ST-LINK (on the Discovery board) with STM32CubeProgrammer or OpenOCD
 
 ## Usage
 
